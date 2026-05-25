@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restoran Rezervasyon Asistanı</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --panel: #111b21;
+      --panel-2: #202c33;
+      --accent: #00a884;
+      --accent-dark: #008f72;
+      --incoming: #202c33;
+      --outgoing: #005c4b;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --border: #2a3942;
+      --warning: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top, #1f2c34 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .layout {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(17, 27, 33, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .sidebar { padding: 20px; }
+    .sidebar h1 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+    .sidebar p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.92rem;
+    }
+
+    .status-grid {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .status-item {
+      background: var(--panel-2);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(0, 168, 132, 0.18); color: #7dffc8; }
+    .badge.warn { background: rgba(251, 191, 36, 0.15); color: var(--warning); }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input, textarea, button { font: inherit; }
+    input, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    textarea { resize: vertical; min-height: 72px; }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .chip {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .chip:hover { border-color: var(--accent); color: #b8ffe8; }
+
+    .chat-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(90deg, #1f2c34, #111b21);
+    }
+    .chat-header h2 { margin: 0; font-size: 1rem; }
+    .chat-header small { color: var(--muted); }
+
+    .chat-body {
+      height: 520px;
+      overflow-y: auto;
+      padding: 20px;
+      background:
+        linear-gradient(rgba(11, 20, 26, 0.85), rgba(11, 20, 26, 0.85)),
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.015) 0,
+          rgba(255, 255, 255, 0.015) 2px,
+          transparent 2px,
+          transparent 8px
+        );
+    }
+
+    .bubble {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      animation: fadeIn 0.25s ease;
+    }
+    .bubble.incoming {
+      background: var(--incoming);
+      border-top-left-radius: 4px;
+    }
+    .bubble.outgoing {
+      background: var(--outgoing);
+      margin-left: auto;
+      border-top-right-radius: 4px;
+    }
+    .meta {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .send-btn {
+      background: var(--accent);
+      color: #04241b;
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .send-btn:hover { background: var(--accent-dark); color: white; }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      margin-top: 120px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="card sidebar">
+      <h1>Rezervasyon Asistanı</h1>
+      <p>WhatsApp mesajlarını yerel ortamda simüle edin. Geliştirme modunda kullanılır.</p>
+
+      <div class="status-grid" id="statusGrid">
+        <div class="status-item"><span>Sistem</span><span class="badge warn">yükleniyor</span></div>
+      </div>
+
+      <label for="phone">Telefon numarası</label>
+      <input id="phone" placeholder="905551234567" />
+
+      <div class="quick-actions">
+        <button class="chip" data-text="Merhaba">Merhaba</button>
+        <button class="chip" data-text="Masaları listele">Masalar</button>
+        <button class="chip" data-text="Yarın saat 20:00 için 4 kişilik rezervasyon istiyorum.">Rezervasyon</button>
+        <button class="chip" data-text="Rezervasyonlarımı göster">Rezervasyonlarım</button>
+        <button class="chip" data-text="yardım">Yardım</button>
+      </div>
+    </aside>
+
+    <section class="card">
+      <div class="chat-header">
+        <div>
+          <h2>Sohbet</h2>
+          <small id="modeLabel">—</small>
+        </div>
+        <small id="latencyLabel">—</small>
+      </div>
+
+      <div class="chat-body" id="chatBody">
+        <div class="empty">Bir mesaj göndererek başlayın.</div>
+      </div>
+
+      <form class="composer" id="composer">
+        <textarea id="message" placeholder="Mesaj yazın..."></textarea>
+        <button class="send-btn" type="submit">Gönder</button>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    const chatBody = document.getElementById("chatBody");
+    const composer = document.getElementById("composer");
+    const messageInput = document.getElementById("message");
+    const phoneInput = document.getElementById("phone");
+    const statusGrid = document.getElementById("statusGrid");
+    const modeLabel = document.getElementById("modeLabel");
+    const latencyLabel = document.getElementById("latencyLabel");
+
+    function renderBubble(text, direction, meta = "") {
+      if (chatBody.querySelector(".empty")) {
+        chatBody.innerHTML = "";
+      }
+      const bubble = document.createElement("div");
+      bubble.className = `bubble ${direction}`;
+      bubble.innerHTML = `${escapeHtml(text)}<span class="meta">${meta}</span>`;
+      chatBody.appendChild(bubble);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/api/health", { cache: "no-store" });
+      const data = await res.json();
+      modeLabel.textContent = data.mode_label || data.mode;
+
+      const llmLabel = data.llm_configured ? "aktif" : "devre dışı";
+      const llmClass = data.llm_configured ? "ok" : "warn";
+      const whatsappLabel = data.whatsapp_configured ? "bağlı" : "simülasyon";
+      const whatsappClass = data.whatsapp_configured ? "ok" : "warn";
+
+      statusGrid.innerHTML = `
+        <div class="status-item"><span>API</span><span class="badge ok">${data.status}</span></div>
+        <div class="status-item"><span>WhatsApp</span><span class="badge ${whatsappClass}">${whatsappLabel}</span></div>
+        <div class="status-item"><span>Yapay zeka</span><span class="badge ${llmClass}">${llmLabel}</span></div>
+      `;
+    }
+
+    async function sendMessage(text) {
+      const phone = phoneInput.value.trim();
+      if (!phone || !text.trim()) return;
+
+      renderBubble(text, "incoming", "gelen");
+      messageInput.value = "";
+      composer.querySelector("button").disabled = true;
+
+      try {
+        const res = await fetch("/api/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, text }),
+        });
+
+        if (!res.ok) throw new Error("İstek başarısız");
+
+        const data = await res.json();
+        renderBubble(data.outgoing.text, "outgoing", `${data.processing_ms} ms`);
+        latencyLabel.textContent = `${data.processing_ms} ms`;
+        await loadHealth();
+      } catch (err) {
+        renderBubble("Mesaj işlenemedi. DEBUG modunun açık olduğundan emin olun.", "outgoing", "hata");
+      } finally {
+        composer.querySelector("button").disabled = false;
+        messageInput.focus();
+      }
+    }
+
+    composer.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage(messageInput.value);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => sendMessage(chip.dataset.text));
+    });
+
+    loadHealth();
+    setInterval(loadHealth, 5000);
+    window.addEventListener("focus", loadHealth);
+  </script>
+</body>
+</html>
